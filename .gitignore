@@ -1,0 +1,10 @@
+node_modules/
+.env
+*.pem
+*.key
+ca.crt
+ca.key
+localhost-key.pem
+localhost.pem
+.DS_Store
+npm-debug.log*

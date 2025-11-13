@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Socket.IO Chat Demo</title>
+        <style>
+                * {
+                        margin: 0;
+                        padding: 0;
+                        box-sizing: border-box;
+                }
+
+                body {
+                        font-family: Arial, sans-serif;
+                        background-color: #f0f0f0;
+                        display: flex;
+                        justify-content: center;
+                        align-items: center;
+                        height: 100vh;
+                        padding: 20px;
+                }
+
+                .chat-container {
+                        background: white;
+                        border-radius: 10px;
+                        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+                        width: 100%;
+                        max-width: 600px;
+                        height: 600px;
+                        display: flex;
+                        flex-direction: column;
+                }
+
+                .chat-header {
+                        background: #4CAF50;
+                        color: white;
+                        padding: 20px;
+                        border-radius: 10px 10px 0 0;
+                        text-align: center;
+                }
+
+                #messages {
+                        flex: 1;
+                        overflow-y: auto;
+                        padding: 20px;
+                        display: flex;
+                        flex-direction: column;
+                        gap: 10px;
+                }
+
+                .message {
+                        background: #e9ecef;
+                        padding: 10px 15px;
+                        border-radius: 15px;
+                        max-width: 70%;
+                        word-wrap: break-word;
+                }
+
+                .chat-input-container {
+                        display: flex;
+                        padding: 20px;
+                        border-top: 1px solid #ddd;
+                }
+
+                #messageInput {
+                        flex: 1;
+                        padding: 12px;
+                        border: 1px solid #ddd;
+                        border-radius: 25px;
+                        font-size: 14px;
+                        outline: none;
+                }
+
+                #messageInput:focus {
+                        border-color: #4CAF50;
+                }
+
+                #sendButton {
+                        margin-left: 10px;
+                        padding: 12px 25px;
+                        background: #4CAF50;
+                        color: white;
+                        border: none;
+                        border-radius: 25px;
+                        cursor: pointer;
+                        font-size: 14px;
+                        font-weight: bold;
+                }
+
+                #sendButton:hover {
+                        background: #45a049;
+                }
+
+                #sendButton:active {
+                        transform: scale(0.98);
+                }
+
+                .users-panel {
+                        position: fixed;
+                        right: 20px;
+                        top: 20px;
+                        background: white;
+                        border-radius: 10px;
+                        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+                        padding: 20px;
+                        width: 250px;
+                        max-height: 80vh;
+                        overflow-y: auto;
+                }
+
+                .users-panel h3 {
+                        margin-bottom: 10px;
+                        color: #333;
+                        font-size: 18px;
+                }
+
+                .test-permissions-btn {
+                        width: 100%;
+                        padding: 10px;
+                        margin-bottom: 15px;
+                        background: #FF9800;
+                        color: white;
+                        border: none;
+                        border-radius: 5px;
+                        cursor: pointer;
+                        font-size: 13px;
+                        font-weight: bold;
+                }
+
+                .test-permissions-btn:hover {
+                        background: #F57C00;
+                }
+
+                .user-item {
+                        display: flex;
+                        justify-content: space-between;
+                        align-items: center;
+                        padding: 10px;
+                        margin-bottom: 8px;
+                        background: #f8f9fa;
+                        border-radius: 8px;
+                }
+
+                .user-item.self {
+                        background: #e3f2fd;
+                }
+
+                .user-name {
+                        font-weight: 500;
+                        color: #333;
+                }
+
+                .call-btn {
+                        background: #2196F3;
+                        color: white;
+                        border: none;
+                        padding: 6px 12px;
+                        border-radius: 5px;
+                        cursor: pointer;
+                        font-size: 12px;
+                }
+
+                .call-btn:hover {
+                        background: #1976D2;
+                }
+
+                .call-modal {
+                        display: none;
+                        position: fixed;
+                        top: 0;
+                        left: 0;
+                        width: 100%;
+                        height: 100%;
+                        background: rgba(0, 0, 0, 0.9);
+                        z-index: 1000;
+                        justify-content: center;
+                        align-items: center;
+                }
+
+                .call-modal.active {
+                        display: flex;
+                }
+
+                .call-content {
+                        position: relative;
+                        width: 90%;
+                        max-width: 1200px;
+                        height: 80vh;
+                }
+
+                .video-container {
+                        width: 100%;
+                        height: 100%;
+                        position: relative;
+                }
+
+                #remoteVideo {
+                        width: 100%;
+                        height: 100%;
+                        object-fit: cover;
+                        border-radius: 10px;
+                }
+
+                #localVideo {
+                        position: absolute;
+                        bottom: 20px;
+                        right: 20px;
+                        width: 200px;
+                        height: 150px;
+                        object-fit: cover;
+                        border-radius: 10px;
+                        border: 3px solid white;
+                        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+                        transform: scaleX(-1); /* Mirror effect - looks natural */
+                }
+
+                .call-controls {
+                        position: absolute;
+                        bottom: 20px;
+                        left: 50%;
+                        transform: translateX(-50%);
+                        display: flex;
+                        gap: 15px;
+                }
+
+                .control-btn {
+                        width: 60px;
+                        height: 60px;
+                        border-radius: 50%;
+                        border: none;
+                        cursor: pointer;
+                        font-size: 20px;
+                        color: white;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                }
+
+                .control-btn.end-call {
+                        background: #f44336;
+                }
+
+                .control-btn.mute {
+                        background: #4CAF50;
+                }
+
+                .control-btn.video-toggle {
+                        background: #2196F3;
+                }
+
+                .call-status {
+                        position: absolute;
+                        top: 20px;
+                        left: 20px;
+                        color: white;
+                        font-size: 18px;
+                        background: rgba(0, 0, 0, 0.5);
+                        padding: 10px 20px;
+                        border-radius: 20px;
+                }
+        </style>
+</head>
+
+<body>
+        <div class="chat-container">
+                <div class="chat-header">
+                        <h2>Socket.IO Chat Demo</h2>
+                        <p>Real-time messaging example</p>
+                </div>
+                <div id="messages"></div>
+                <div class="chat-input-container">
+                        <input type="text" id="messageInput" placeholder="Type a message..." autocomplete="off">
+                        <button id="sendButton">Send</button>
+                </div>
+        </div>
+
+        <div class="users-panel">
+                <h3>Online Users</h3>
+                <button class="test-permissions-btn" id="testPermissionsBtn">🎥 Test Camera/Mic</button>
+                <div id="usersList"></div>
+        </div>
+
+        <div class="call-modal" id="callModal">
+                <div class="call-content">
+                        <div class="call-status" id="callStatus">Connecting...</div>
+                        <div class="video-container">
+                                <video id="remoteVideo" autoplay playsinline></video>
+                                <video id="localVideo" autoplay muted playsinline></video>
+                        </div>
+                        <div class="call-controls">
+                                <button class="control-btn mute" id="muteBtn" title="Mute/Unmute">🎤</button>
+                                <button class="control-btn end-call" id="endCallBtn" title="End Call">📞</button>
+                                <button class="control-btn video-toggle" id="videoBtn" title="Video On/Off">📹</button>
+                        </div>
+                </div>
+        </div>
+
+        <script src="/socket.io/socket.io.js"></script>
+        <script src="client.js"></script>
+</body>
+
+</html>
